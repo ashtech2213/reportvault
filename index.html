@@ -45,12 +45,15 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <button id="reconnectBtn" onclick="requestDriveToken('')" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-semibold active:scale-95 transition">
+          Reconnect
+        </button>
         <button id="refreshBtn" onclick="refreshReports()" class="hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95 transition" title="Refresh from Drive">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
         </button>
-        <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95 transition" title="Google Drive Settings">
+        <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95 transition" title="Settings">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -74,14 +77,14 @@
 
   <!-- Main Content -->
   <main class="flex-1 px-4 py-4 pb-24">
-    <!-- Connect Banner (when not signed in) -->
+    <!-- Connect Banner -->
     <div id="connectBanner" class="mb-4 p-4 rounded-2xl bg-indigo-950/60 border border-indigo-500/30 flex flex-col gap-3">
       <div>
-        <h2 class="text-sm font-semibold text-indigo-200">Connect Google Drive</h2>
-        <p class="text-xs text-slate-300 mt-1">Sign in with Google and choose a Drive folder so your HTML reports stay permanently safe from Safari resets.</p>
+        <h2 id="bannerTitle" class="text-sm font-semibold text-indigo-200">Connect Google Drive</h2>
+        <p id="bannerDesc" class="text-xs text-slate-300 mt-1">Sign in with Google and choose a Drive folder so your HTML reports stay permanently safe from Safari resets.</p>
       </div>
       <div class="flex gap-2">
-        <button onclick="openSettingsModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold active:scale-95 transition">
+        <button id="bannerActionBtn" onclick="openSettingsModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold active:scale-95 transition">
           Setup & Sign In
         </button>
       </div>
@@ -115,11 +118,11 @@
     </svg>
   </button>
 
-  <!-- Settings / Drive Connect Modal -->
+  <!-- Settings Modal -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center">
     <div class="w-full max-w-md bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold">Google Drive Settings</h2>
+        <h2 class="text-lg font-bold">Settings</h2>
         <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
@@ -143,7 +146,7 @@
           Sign in with Google
         </button>
 
-        <!-- Folder Picker (shown after sign in) -->
+        <!-- Folder Picker -->
         <div id="folderSection" class="hidden pt-3 border-t border-slate-800 space-y-3">
           <div class="flex items-center justify-between">
             <label class="text-xs font-medium text-slate-300">Active Drive Folder</label>
@@ -163,11 +166,21 @@
             Disconnect Google Drive
           </button>
         </div>
+
+        <!-- Gemini API Key -->
+        <div class="pt-3 border-t border-slate-800">
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Gemini API Key (for Report Chat)</label>
+          <input id="geminiKeyInput" type="password" placeholder="Paste your Google AI Studio key..."
+            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button onclick="saveGeminiKey()" class="mt-2 w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-semibold">
+            Save Gemini Key
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Upload / Add Report Modal -->
+  <!-- Upload Modal -->
   <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center">
     <div class="w-full max-w-md bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
@@ -204,14 +217,12 @@
           </div>
         </div>
 
-        <!-- Define New Category -->
         <div class="flex gap-2">
           <input id="newCategoryInput" type="text" placeholder="New category (if not listed)..."
             class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none" />
           <button onclick="addNewCategory()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium">Add</button>
         </div>
 
-        <!-- Upload File or Paste HTML -->
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1.5">Upload .html File</label>
           <input id="htmlFileInput" type="file" accept=".html,.htm,text/html" onchange="handleFilePicked(event)"
@@ -232,7 +243,7 @@
   </div>
 
   <!-- Full-Screen Mobile Viewer -->
-  <div id="viewerModal" class="hidden fixed inset-0 z-50 bg-slate-900 flex flex-col">
+  <div id="viewerModal" class="hidden fixed inset-0 z-40 bg-slate-900 flex flex-col">
     <div class="flex items-center justify-between px-3 py-2.5 bg-slate-900 border-b border-slate-800" style="padding-top: max(0.625rem, env(safe-area-inset-top));">
       <button onclick="closeViewer()" class="flex items-center gap-1 text-indigo-400 font-medium text-sm px-2 py-1 rounded-lg active:bg-slate-800">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
@@ -262,6 +273,37 @@
     </div>
 
     <iframe id="reportFrame" class="flex-1 w-full border-0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+
+    <!-- Floating Gemini Chat Button -->
+    <button id="geminiFab" onclick="toggleGeminiChat()" class="fixed bottom-6 right-5 z-50 p-3.5 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 text-white shadow-xl shadow-indigo-900/60 active:scale-95 transition" style="margin-bottom: env(safe-area-inset-bottom);" title="Chat with Gemini about this report">
+      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C12 7.523 16.477 12 22 12C16.477 12 12 16.477 12 22C12 16.477 7.523 12 2 12C7.523 12 12 7.523 12 2Z"/>
+      </svg>
+    </button>
+
+    <!-- Slide-up Gemini Chat Drawer -->
+    <div id="geminiDrawer" class="hidden fixed inset-x-0 bottom-0 z-50 h-[62vh] bg-slate-900 border-t border-slate-700 rounded-t-3xl flex flex-col shadow-2xl" style="padding-bottom: env(safe-area-inset-bottom);">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C12 7.523 16.477 12 22 12C16.477 12 12 16.477 12 22C12 16.477 7.523 12 2 12C7.523 12 12 7.523 12 2Z"/>
+          </svg>
+          <span class="text-sm font-semibold text-white">Chat about this report</span>
+        </div>
+        <button onclick="toggleGeminiChat()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 text-xs">Close</button>
+      </div>
+      <div id="geminiMessages" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm">
+        <div class="bg-slate-800 text-slate-300 p-3 rounded-2xl rounded-tl-sm text-xs">
+          Ask me anything about this report—summaries, key numbers, or explanations.
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-800 flex gap-2">
+        <input id="geminiPromptInput" type="text" placeholder="Ask Gemini..."
+          onkeydown="if(event.key==='Enter') sendGeminiMessage()"
+          class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button onclick="sendGeminiMessage()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold active:scale-95 transition">Send</button>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Notification -->
@@ -271,6 +313,9 @@
     const SCOPES = 'https://www.googleapis.com/auth/drive';
     const META_FILENAME = 'reportvault_meta.json';
     const DEFAULT_CATEGORIES = ['General', 'Work', 'Research', 'Coding', 'Personal'];
+    const TOKEN_KEY = 'rv_drive_token';
+    const TOKEN_EXP_KEY = 'rv_drive_token_exp';
+    const CACHE_KEY = 'rv_reports_cache';
 
     let accessToken = null;
     let tokenClient = null;
@@ -283,16 +328,30 @@
     let currentViewingReport = null;
     let forceDarkEnabled = localStorage.getItem('rv_force_dark') === '1';
     let titleManuallyEdited = false;
+    let currentReportText = '';
+    let geminiHistory = [];
 
     window.addEventListener('load', () => {
       document.getElementById('clientIdInput').value = localStorage.getItem('rv_client_id') || '';
+      document.getElementById('geminiKeyInput').value = localStorage.getItem('rv_gemini_key') || '';
       document.getElementById('reportTitle').addEventListener('input', () => {
         titleManuallyEdited = true;
         document.getElementById('autoTitleBadge').classList.add('hidden');
       });
+
+      restoreCache();
       syncDarkModeButton();
       renderCategories();
-      updateUIState();
+
+      if (loadSavedToken()) {
+        updateUIState();
+        if (folderId) refreshReports();
+      } else {
+        updateUIState();
+        if (localStorage.getItem('rv_client_id') && folderId) {
+          setTimeout(() => requestDriveToken(''), 600);
+        }
+      }
     });
 
     function showToast(msg) {
@@ -300,6 +359,45 @@
       t.textContent = msg;
       t.classList.remove('hidden');
       setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function saveToken(token, expiresInSec = 3500) {
+      accessToken = token;
+      localStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(TOKEN_EXP_KEY, String(Date.now() + expiresInSec * 1000));
+    }
+
+    function loadSavedToken() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const exp = Number(localStorage.getItem(TOKEN_EXP_KEY) || '0');
+      if (token && Date.now() < exp - 60000) {
+        accessToken = token;
+        return true;
+      }
+      clearSavedToken();
+      return false;
+    }
+
+    function clearSavedToken() {
+      accessToken = null;
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_EXP_KEY);
+    }
+
+    function saveCache() {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ categories, reports }));
+      } catch (e) {}
+    }
+
+    function restoreCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.categories) && parsed.categories.length) categories = parsed.categories;
+        if (Array.isArray(parsed.reports)) reports = parsed.reports;
+      } catch (e) {}
     }
 
     function setLoading(show, text = 'Syncing with Google Drive...') {
@@ -316,21 +414,39 @@
     function updateUIState() {
       const statusEl = document.getElementById('driveStatusText');
       const banner = document.getElementById('connectBanner');
+      const bannerTitle = document.getElementById('bannerTitle');
+      const bannerDesc = document.getElementById('bannerDesc');
+      const bannerBtn = document.getElementById('bannerActionBtn');
       const refreshBtn = document.getElementById('refreshBtn');
+      const reconnectBtn = document.getElementById('reconnectBtn');
       const folderSection = document.getElementById('folderSection');
+      const hasSavedSetup = Boolean(localStorage.getItem('rv_client_id') && folderId);
 
       if (accessToken) {
         statusEl.textContent = folderName ? `Drive: ${folderName}` : 'Signed in — pick a folder';
         statusEl.className = 'text-xs text-emerald-400';
         banner.classList.add('hidden');
         refreshBtn.classList.remove('hidden');
+        reconnectBtn.classList.add('hidden');
         folderSection.classList.remove('hidden');
       } else {
-        statusEl.textContent = 'Not connected to Drive';
-        statusEl.className = 'text-xs text-slate-400';
+        statusEl.textContent = hasSavedSetup ? 'Session expired — tap Reconnect' : 'Not connected to Drive';
+        statusEl.className = hasSavedSetup ? 'text-xs text-amber-300' : 'text-xs text-slate-400';
         banner.classList.remove('hidden');
         refreshBtn.classList.add('hidden');
+        reconnectBtn.classList.toggle('hidden', !hasSavedSetup);
         folderSection.classList.add('hidden');
+        if (hasSavedSetup) {
+          bannerTitle.textContent = 'Google Session Expired';
+          bannerDesc.textContent = 'Your cached reports are still visible below. Reconnect to upload, delete, or sync changes.';
+          bannerBtn.textContent = 'Reconnect Google Drive';
+          bannerBtn.onclick = () => requestDriveToken('');
+        } else {
+          bannerTitle.textContent = 'Connect Google Drive';
+          bannerDesc.textContent = 'Sign in with Google and choose a Drive folder so your HTML reports stay permanently safe from Safari resets.';
+          bannerBtn.textContent = 'Setup & Sign In';
+          bannerBtn.onclick = () => openSettingsModal();
+        }
       }
     }
 
@@ -339,8 +455,9 @@
     function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
     function openUploadModal() {
       if (!accessToken || !folderId) {
-        showToast('Please connect Google Drive & select a folder first');
-        openSettingsModal();
+        showToast('Please reconnect Google Drive first');
+        if (localStorage.getItem('rv_client_id') && folderId) requestDriveToken('');
+        else openSettingsModal();
         return;
       }
       titleManuallyEdited = false;
@@ -385,13 +502,16 @@
     }
 
     function handleCodeInput() {
-      const html = document.getElementById('htmlCodeInput').value;
-      applyAutoTitle(html);
+      applyAutoTitle(document.getElementById('htmlCodeInput').value);
     }
 
     // --- Google Auth ---
     function handleGoogleSignIn() {
-      const clientId = document.getElementById('clientIdInput').value.trim();
+      requestDriveToken('consent');
+    }
+
+    function requestDriveToken(promptMode = '') {
+      const clientId = document.getElementById('clientIdInput').value.trim() || localStorage.getItem('rv_client_id') || '';
       if (!clientId) {
         showToast('Please paste your Google OAuth Client ID');
         return;
@@ -408,31 +528,39 @@
         scope: SCOPES,
         callback: async (resp) => {
           if (resp.error) {
+            if (promptMode === '') {
+              updateUIState();
+              return;
+            }
             showToast('Sign-in failed: ' + resp.error);
             return;
           }
-          accessToken = resp.access_token;
+          saveToken(resp.access_token, Number(resp.expires_in || 3500));
           updateUIState();
-          showToast('Signed in to Google Drive');
+          showToast('Connected to Google Drive');
           await loadDriveFolders();
-          if (folderId) {
-            await refreshReports();
-          }
+          if (folderId) await refreshReports();
         }
       });
-      tokenClient.requestAccessToken({ prompt: 'consent' });
+
+      tokenClient.requestAccessToken({ prompt: promptMode });
     }
 
     function handleSignOut() {
       if (accessToken && window.google) {
         google.accounts.oauth2.revoke(accessToken, () => {});
       }
-      accessToken = null;
-      reports = [];
+      clearSavedToken();
       updateUIState();
       renderReports();
       closeSettingsModal();
       showToast('Disconnected from Google Drive');
+    }
+
+    function saveGeminiKey() {
+      const key = document.getElementById('geminiKeyInput').value.trim();
+      localStorage.setItem('rv_gemini_key', key);
+      showToast(key ? 'Gemini API key saved' : 'Gemini API key cleared');
     }
 
     async function driveFetch(url, options = {}) {
@@ -443,6 +571,11 @@
           ...(options.headers || {})
         }
       });
+      if (res.status === 401) {
+        clearSavedToken();
+        updateUIState();
+        throw new Error('SESSION_EXPIRED');
+      }
       if (!res.ok) throw new Error(`Drive API error (${res.status})`);
       return res;
     }
@@ -539,10 +672,12 @@
           };
         });
 
+        saveCache();
         renderCategories();
         renderReports();
       } catch (e) {
-        showToast('Sync error — try signing in again');
+        if (e.message === 'SESSION_EXPIRED') showToast('Session expired — tap Reconnect');
+        else showToast('Sync error — try again');
       } finally {
         setLoading(false);
       }
@@ -577,6 +712,7 @@
         const created = await res.json();
         metaFileId = created.id;
       }
+      saveCache();
     }
 
     // --- Categories ---
@@ -676,7 +812,7 @@
         renderReports();
         showToast('Saved to Google Drive');
       } catch (e) {
-        showToast('Upload failed — check connection');
+        showToast(e.message === 'SESSION_EXPIRED' ? 'Session expired — tap Reconnect' : 'Upload failed');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Save to Google Drive';
@@ -749,8 +885,7 @@
     }
 
     function setScrollProgress(pct) {
-      const clamped = Math.max(0, Math.min(100, pct || 0));
-      document.getElementById('scrollProgressBar').style.width = `${clamped}%`;
+      document.getElementById('scrollProgressBar').style.width = `${Math.max(0, Math.min(100, pct || 0))}%`;
     }
 
     function attachProgressTracker(iframe) {
@@ -765,15 +900,16 @@
         };
         win.addEventListener('scroll', update, { passive: true });
         setTimeout(update, 150);
-      } catch (e) {
-        // Ignore if sandbox restricts scroll listener
-      }
+      } catch (e) {}
     }
 
     async function openReport(id) {
       const report = reports.find(r => r.id === id);
       if (!report) return;
       currentViewingReport = report;
+      currentReportText = '';
+      geminiHistory = [];
+      document.getElementById('geminiMessages').innerHTML = '<div class="bg-slate-800 text-slate-300 p-3 rounded-2xl rounded-tl-sm text-xs">Ask me anything about this report—summaries, key numbers, or explanations.</div>';
       document.getElementById('viewerTitle').textContent = report.title;
       document.getElementById('viewerMeta').textContent = `${report.source} • ${report.category}`;
       document.getElementById('viewerModal').classList.remove('hidden');
@@ -794,15 +930,18 @@
         const darkMediaFix = '<style>@media(prefers-color-scheme:dark){body{background:#fff;color:#111;}}img,video,canvas,svg{filter:invert(0.08);}</style>';
         iframe.srcdoc = html.includes('</head>') ? html.replace('</head>', `${darkMediaFix}</head>`) : darkMediaFix + html;
       } catch (e) {
-        iframe.srcdoc = '<div style="font-family:-apple-system,sans-serif;padding:2rem;text-align:center;color:#dc2626;">Failed to load report. Please go back and sign in again.</div>';
+        iframe.srcdoc = '<div style="font-family:-apple-system,sans-serif;padding:2rem;text-align:center;color:#dc2626;">Failed to load report. Tap Back and Reconnect Google Drive.</div>';
       }
     }
 
     function closeViewer() {
       document.getElementById('viewerModal').classList.add('hidden');
+      document.getElementById('geminiDrawer').classList.add('hidden');
       document.getElementById('reportFrame').srcdoc = '';
       setScrollProgress(0);
       currentViewingReport = null;
+      currentReportText = '';
+      geminiHistory = [];
     }
 
     async function deleteCurrentReport() {
@@ -821,6 +960,69 @@
         showToast('Moved to Drive Trash');
       } catch (e) {
         showToast('Could not delete report');
+      }
+    }
+
+    // --- Gemini Report Chat ---
+    function toggleGeminiChat() {
+      const drawer = document.getElementById('geminiDrawer');
+      const opening = drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden', !opening);
+      if (opening && !currentReportText) {
+        try {
+          currentReportText = (document.getElementById('reportFrame').contentDocument?.body?.innerText || '').slice(0, 45000);
+        } catch (e) {
+          currentReportText = '';
+        }
+      }
+    }
+
+    function appendGeminiMsg(role, text) {
+      const box = document.getElementById('geminiMessages');
+      const div = document.createElement('div');
+      div.className = role === 'user'
+        ? 'ml-auto max-w-[85%] bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-sm text-xs whitespace-pre-wrap'
+        : 'mr-auto max-w-[90%] bg-slate-800 text-slate-100 p-3 rounded-2xl rounded-tl-sm text-xs whitespace-pre-wrap';
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    async function sendGeminiMessage() {
+      const key = localStorage.getItem('rv_gemini_key') || '';
+      if (!key) {
+        showToast('Add your Gemini API key in Settings first');
+        return;
+      }
+      const input = document.getElementById('geminiPromptInput');
+      const question = input.value.trim();
+      if (!question) return;
+      input.value = '';
+      appendGeminiMsg('user', question);
+      const thinking = appendGeminiMsg('model', 'Thinking...');
+
+      if (geminiHistory.length === 0) {
+        geminiHistory.push({
+          role: 'user',
+          parts: [{ text: `You are helping me understand this HTML report. Answer concisely based on it.\n\nREPORT CONTENT:\n${currentReportText}\n\nQUESTION: ${question}` }]
+        });
+      } else {
+        geminiHistory.push({ role: 'user', parts: [{ text: question }] });
+      }
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: geminiHistory })
+        });
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.error?.message || 'No response from Gemini.';
+        thinking.textContent = reply;
+        geminiHistory.push({ role: 'model', parts: [{ text: reply }] });
+      } catch (e) {
+        thinking.textContent = 'Error connecting to Gemini API. Check your key and connection.';
       }
     }
   </script>
