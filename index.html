@@ -21,7 +21,10 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    iframe { background: #ffffff; }
+    iframe { background: #ffffff; transition: filter 0.2s ease; }
+    iframe.force-dark {
+      filter: invert(0.92) hue-rotate(180deg);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -176,8 +179,11 @@
 
       <div class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Report Title</label>
-          <input id="reportTitle" type="text" placeholder="e.g., Q4 Strategy Analysis"
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-medium text-slate-300">Report Title</label>
+            <span id="autoTitleBadge" class="hidden text-[10px] text-indigo-400 font-medium">Auto-extracted</span>
+          </div>
+          <input id="reportTitle" type="text" placeholder="Auto-filled from HTML or type here"
             class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
@@ -214,7 +220,7 @@
 
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1.5">Or Paste Raw HTML Code</label>
-          <textarea id="htmlCodeInput" rows="5" placeholder="<!DOCTYPE html>..."
+          <textarea id="htmlCodeInput" rows="5" oninput="handleCodeInput()" placeholder="<!DOCTYPE html>..."
             class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
 
@@ -236,12 +242,25 @@
         <p id="viewerTitle" class="text-sm font-semibold truncate"></p>
         <p id="viewerMeta" class="text-[10px] text-slate-400 truncate"></p>
       </div>
-      <button onclick="deleteCurrentReport()" class="p-2 text-rose-400 rounded-lg active:bg-slate-800" title="Delete report">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-        </svg>
-      </button>
+      <div class="flex items-center gap-1">
+        <button id="darkModeBtn" onclick="toggleForceDark()" class="p-2 rounded-lg bg-slate-800 text-slate-200 active:bg-slate-700" title="Toggle Force Dark Mode">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+        <button onclick="deleteCurrentReport()" class="p-2 text-rose-400 rounded-lg active:bg-slate-800" title="Delete report">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </button>
+      </div>
     </div>
+
+    <!-- Scroll Progress Bar -->
+    <div class="w-full h-1 bg-slate-800 overflow-hidden">
+      <div id="scrollProgressBar" class="h-full w-0 bg-indigo-500 transition-[width] duration-75"></div>
+    </div>
+
     <iframe id="reportFrame" class="flex-1 w-full border-0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
   </div>
 
@@ -262,10 +281,16 @@
     let categories = [...DEFAULT_CATEGORIES];
     let activeCategory = 'All';
     let currentViewingReport = null;
+    let forceDarkEnabled = localStorage.getItem('rv_force_dark') === '1';
+    let titleManuallyEdited = false;
 
-    // Init
     window.addEventListener('load', () => {
       document.getElementById('clientIdInput').value = localStorage.getItem('rv_client_id') || '';
+      document.getElementById('reportTitle').addEventListener('input', () => {
+        titleManuallyEdited = true;
+        document.getElementById('autoTitleBadge').classList.add('hidden');
+      });
+      syncDarkModeButton();
       renderCategories();
       updateUIState();
     });
@@ -318,6 +343,8 @@
         openSettingsModal();
         return;
       }
+      titleManuallyEdited = false;
+      document.getElementById('autoTitleBadge').classList.add('hidden');
       updateCategoryDropdown();
       document.getElementById('uploadModal').classList.remove('hidden');
     }
@@ -326,6 +353,40 @@
       document.getElementById('reportTitle').value = '';
       document.getElementById('htmlFileInput').value = '';
       document.getElementById('htmlCodeInput').value = '';
+      document.getElementById('autoTitleBadge').classList.add('hidden');
+      titleManuallyEdited = false;
+    }
+
+    // --- Auto-Title Extraction ---
+    function extractHtmlTitle(html) {
+      if (!html) return '';
+      const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      if (titleMatch && titleMatch[1]) {
+        const cleaned = titleMatch[1].replace(/\s+/g, ' ').trim();
+        if (cleaned) return cleaned;
+      }
+      const headingMatch = html.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i);
+      if (headingMatch && headingMatch[1]) {
+        const temp = document.createElement('div');
+        temp.innerHTML = headingMatch[1];
+        const cleaned = (temp.textContent || '').replace(/\s+/g, ' ').trim();
+        if (cleaned) return cleaned;
+      }
+      return '';
+    }
+
+    function applyAutoTitle(html, fallbackName = '') {
+      if (titleManuallyEdited) return;
+      const extracted = extractHtmlTitle(html) || fallbackName;
+      if (extracted) {
+        document.getElementById('reportTitle').value = extracted;
+        document.getElementById('autoTitleBadge').classList.remove('hidden');
+      }
+    }
+
+    function handleCodeInput() {
+      const html = document.getElementById('htmlCodeInput').value;
+      applyAutoTitle(html);
     }
 
     // --- Google Auth ---
@@ -559,26 +620,25 @@
     function handleFilePicked(event) {
       const file = event.target.files[0];
       if (!file) return;
-      if (!document.getElementById('reportTitle').value.trim()) {
-        document.getElementById('reportTitle').value = file.name.replace(/\.(html|htm)$/i, '');
-      }
+      const baseName = file.name.replace(/\.(html|htm)$/i, '');
       const reader = new FileReader();
       reader.onload = (e) => {
-        document.getElementById('htmlCodeInput').value = e.target.result;
+        const html = e.target.result || '';
+        document.getElementById('htmlCodeInput').value = html;
+        applyAutoTitle(html, baseName);
       };
       reader.readAsText(file);
     }
 
     async function saveReport() {
-      const title = document.getElementById('reportTitle').value.trim() || 'Untitled Report';
-      const source = document.getElementById('reportSource').value;
-      const category = document.getElementById('reportCategory').value || 'General';
       const html = document.getElementById('htmlCodeInput').value.trim();
-
       if (!html) {
         showToast('Please upload an HTML file or paste HTML code');
         return;
       }
+      const title = document.getElementById('reportTitle').value.trim() || extractHtmlTitle(html) || 'Untitled Report';
+      const source = document.getElementById('reportSource').value;
+      const category = document.getElementById('reportCategory').value || 'General';
 
       const btn = document.getElementById('saveReportBtn');
       btn.disabled = true;
@@ -668,7 +728,48 @@
       }).join('');
     }
 
-    // --- Viewer ---
+    // --- Viewer, Progress Bar & Force Dark Mode ---
+    function syncDarkModeButton() {
+      const btn = document.getElementById('darkModeBtn');
+      const iframe = document.getElementById('reportFrame');
+      if (forceDarkEnabled) {
+        btn.className = 'p-2 rounded-lg bg-indigo-600 text-white active:bg-indigo-500';
+        iframe.classList.add('force-dark');
+      } else {
+        btn.className = 'p-2 rounded-lg bg-slate-800 text-slate-200 active:bg-slate-700';
+        iframe.classList.remove('force-dark');
+      }
+    }
+
+    function toggleForceDark() {
+      forceDarkEnabled = !forceDarkEnabled;
+      localStorage.setItem('rv_force_dark', forceDarkEnabled ? '1' : '0');
+      syncDarkModeButton();
+      showToast(forceDarkEnabled ? 'Force Dark Mode ON' : 'Force Dark Mode OFF');
+    }
+
+    function setScrollProgress(pct) {
+      const clamped = Math.max(0, Math.min(100, pct || 0));
+      document.getElementById('scrollProgressBar').style.width = `${clamped}%`;
+    }
+
+    function attachProgressTracker(iframe) {
+      try {
+        const win = iframe.contentWindow;
+        const doc = iframe.contentDocument;
+        if (!win || !doc) return;
+        const update = () => {
+          const scrollTop = win.scrollY || doc.documentElement.scrollTop || doc.body.scrollTop || 0;
+          const scrollHeight = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight) - win.innerHeight;
+          setScrollProgress(scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 100);
+        };
+        win.addEventListener('scroll', update, { passive: true });
+        setTimeout(update, 150);
+      } catch (e) {
+        // Ignore if sandbox restricts scroll listener
+      }
+    }
+
     async function openReport(id) {
       const report = reports.find(r => r.id === id);
       if (!report) return;
@@ -676,8 +777,11 @@
       document.getElementById('viewerTitle').textContent = report.title;
       document.getElementById('viewerMeta').textContent = `${report.source} • ${report.category}`;
       document.getElementById('viewerModal').classList.remove('hidden');
+      setScrollProgress(0);
 
       const iframe = document.getElementById('reportFrame');
+      syncDarkModeButton();
+      iframe.onload = () => attachProgressTracker(iframe);
       iframe.srcdoc = '<div style="font-family:-apple-system,sans-serif;padding:2rem;text-align:center;color:#475569;">Loading report from Google Drive...</div>';
 
       try {
@@ -687,7 +791,8 @@
           const vp = '<meta name="viewport" content="width=device-width, initial-scale=1.0">';
           html = html.includes('<head>') ? html.replace('<head>', `<head>${vp}`) : vp + html;
         }
-        iframe.srcdoc = html;
+        const darkMediaFix = '<style>@media(prefers-color-scheme:dark){body{background:#fff;color:#111;}}img,video,canvas,svg{filter:invert(0.08);}</style>';
+        iframe.srcdoc = html.includes('</head>') ? html.replace('</head>', `${darkMediaFix}</head>`) : darkMediaFix + html;
       } catch (e) {
         iframe.srcdoc = '<div style="font-family:-apple-system,sans-serif;padding:2rem;text-align:center;color:#dc2626;">Failed to load report. Please go back and sign in again.</div>';
       }
@@ -696,6 +801,7 @@
     function closeViewer() {
       document.getElementById('viewerModal').classList.add('hidden');
       document.getElementById('reportFrame').srcdoc = '';
+      setScrollProgress(0);
       currentViewingReport = null;
     }
 
