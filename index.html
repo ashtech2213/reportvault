@@ -3,970 +3,720 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ReportVault</title>
-
-  <!-- iOS PWA Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ReportVault" />
-  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%23007AFF'/><path d='M52 46h52l24 24v64a10 10 0 0 1-10 10H52a10 10 0 0 1-10-10V56a10 10 0 0 1 10-10z' fill='white' fill-opacity='0.95'/><path d='M104 46v24h24' fill='%23B4D7FF'/><rect x='60' y='88' width='60' height='8' rx='4' fill='%23007AFF'/><rect x='60' y='106' width='44' height='8' rx='4' fill='%23007AFF' opacity='0.6'/><rect x='60' y='124' width='52' height='8' rx='4' fill='%23007AFF' opacity='0.35'/></svg>" />
-
-  <!-- Tailwind CSS -->
+  <meta name="theme-color" content="#0f172a" />
+  <title>ReportVault — AI HTML Reports</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'media',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'],
-          }
-        }
-      }
-    };
-  </script>
-
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-    /* iOS Safe Area & Touch Polish */
-    :root {
-      --sat: env(safe-area-inset-top, 0px);
-      --sab: env(safe-area-inset-bottom, 0px);
-      --sal: env(safe-area-inset-left, 0px);
-      --sar: env(safe-area-inset-right, 0px);
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
-
-    html, body {
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
-    }
-
-    .pt-safe { padding-top: max(12px, var(--sat)); }
-    .pb-safe { padding-bottom: max(16px, var(--sab)); }
-    .pb-safe-fab { bottom: calc(20px + var(--sab)); }
-
-    /* Hide scrollbars on horizontal chip rows */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* Smooth modal transitions */
-    .modal-sheet {
-      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.22s ease;
-    }
-    .modal-hidden {
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(24px);
-    }
-    .modal-visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateY(0);
-    }
-    .viewer-hidden {
-      opacity: 0;
-      pointer-events: none;
-      transform: translateX(100%);
-    }
-    .viewer-visible {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(0);
-    }
-
-    /* Subtle press feedback */
-    .ios-press:active {
-      transform: scale(0.97);
-      opacity: 0.88;
-    }
-
-    /* Custom Glass Header */
-    .ios-glass {
-      background: rgba(242, 242, 247, 0.82);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-    }
-    @media (prefers-color-scheme: dark) {
-      .ios-glass {
-        background: rgba(0, 0, 0, 0.8);
-      }
-    }
+    iframe { background: #ffffff; }
   </style>
 </head>
-<body class="bg-[#F2F2F7] dark:bg-black text-slate-900 dark:text-slate-100 min-h-screen font-sans antialiased selection:bg-blue-500/20">
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight leading-tight">ReportVault</h1>
+          <p id="driveStatusText" class="text-xs text-slate-400">Not connected to Drive</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="refreshBtn" onclick="refreshReports()" class="hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95 transition" title="Refresh from Drive">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+        <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95 transition" title="Google Drive Settings">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="mt-3 relative">
+      <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+      <input id="searchInput" type="search" oninput="renderReports()" placeholder="Search reports, categories, or AI..."
+        class="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Category Chips -->
+    <div id="categoryChips" class="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 px-4 py-4 pb-24">
+    <!-- Connect Banner (when not signed in) -->
+    <div id="connectBanner" class="mb-4 p-4 rounded-2xl bg-indigo-950/60 border border-indigo-500/30 flex flex-col gap-3">
+      <div>
+        <h2 class="text-sm font-semibold text-indigo-200">Connect Google Drive</h2>
+        <p class="text-xs text-slate-300 mt-1">Sign in with Google and choose a Drive folder so your HTML reports stay permanently safe from Safari resets.</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="openSettingsModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold active:scale-95 transition">
+          Setup & Sign In
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loadingState" class="hidden py-12 text-center text-slate-400 text-sm">
+      <div class="inline-block w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mb-2"></div>
+      <p id="loadingText">Syncing with Google Drive...</p>
+    </div>
+
+    <!-- Reports List -->
+    <div id="reportsList" class="grid grid-cols-1 gap-3"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden py-14 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center mb-3">
+        <svg class="w-7 h-7 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+        </svg>
+      </div>
+      <p class="text-slate-300 font-medium text-sm">No reports found</p>
+      <p class="text-slate-500 text-xs mt-1">Tap the + button to upload or paste an HTML report.</p>
+    </div>
+  </main>
+
+  <!-- Floating Upload Button -->
+  <button onclick="openUploadModal()" class="fixed bottom-6 right-5 z-30 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-xl shadow-indigo-900/50 flex items-center justify-center active:scale-95 transition" style="margin-bottom: env(safe-area-inset-bottom);">
+    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+    </svg>
+  </button>
+
+  <!-- Settings / Drive Connect Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold">Google Drive Settings</h2>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Google OAuth Client ID</label>
+          <input id="clientIdInput" type="text" placeholder="123456-abc.apps.googleusercontent.com"
+            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-400 mt-1">Paste the Client ID you created in Google Cloud Console.</p>
+        </div>
+
+        <button onclick="handleGoogleSignIn()" class="w-full py-3 rounded-xl bg-white text-slate-900 font-semibold text-sm flex items-center justify-center gap-2 active:scale-95 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Sign in with Google
+        </button>
+
+        <!-- Folder Picker (shown after sign in) -->
+        <div id="folderSection" class="hidden pt-3 border-t border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-medium text-slate-300">Active Drive Folder</label>
+            <button onclick="loadDriveFolders()" class="text-xs text-indigo-400 font-medium">Reload</button>
+          </div>
+          <select id="folderSelect" onchange="selectFolder()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">— Select a folder —</option>
+          </select>
+
+          <div class="flex gap-2">
+            <input id="newFolderName" type="text" placeholder="Or create new folder..."
+              class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none" />
+            <button onclick="createDriveFolder()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium active:scale-95 transition">Create</button>
+          </div>
+
+          <button onclick="handleSignOut()" class="w-full py-2.5 rounded-xl bg-slate-800 text-rose-400 text-sm font-medium">
+            Disconnect Google Drive
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload / Add Report Modal -->
+  <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold">Add HTML Report</h2>
+        <button onclick="closeUploadModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Report Title</label>
+          <input id="reportTitle" type="text" placeholder="e.g., Q4 Strategy Analysis"
+            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">AI Source</label>
+            <select id="reportSource" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Gemini">Gemini</option>
+              <option value="ChatGPT">ChatGPT</option>
+              <option value="Claude">Claude</option>
+              <option value="Grok">Grok</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Category</label>
+            <select id="reportCategory" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+        </div>
+
+        <!-- Define New Category -->
+        <div class="flex gap-2">
+          <input id="newCategoryInput" type="text" placeholder="New category (if not listed)..."
+            class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none" />
+          <button onclick="addNewCategory()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium">Add</button>
+        </div>
+
+        <!-- Upload File or Paste HTML -->
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Upload .html File</label>
+          <input id="htmlFileInput" type="file" accept=".html,.htm,text/html" onchange="handleFilePicked(event)"
+            class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Or Paste Raw HTML Code</label>
+          <textarea id="htmlCodeInput" rows="5" placeholder="<!DOCTYPE html>..."
+            class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <button id="saveReportBtn" onclick="saveReport()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm active:scale-95 transition">
+          Save to Google Drive
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Mobile Viewer -->
+  <div id="viewerModal" class="hidden fixed inset-0 z-50 bg-slate-900 flex flex-col">
+    <div class="flex items-center justify-between px-3 py-2.5 bg-slate-900 border-b border-slate-800" style="padding-top: max(0.625rem, env(safe-area-inset-top));">
+      <button onclick="closeViewer()" class="flex items-center gap-1 text-indigo-400 font-medium text-sm px-2 py-1 rounded-lg active:bg-slate-800">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Back
+      </button>
+      <div class="flex-1 text-center px-2 truncate">
+        <p id="viewerTitle" class="text-sm font-semibold truncate"></p>
+        <p id="viewerMeta" class="text-[10px] text-slate-400 truncate"></p>
+      </div>
+      <button onclick="deleteCurrentReport()" class="p-2 text-rose-400 rounded-lg active:bg-slate-800" title="Delete report">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+      </button>
+    </div>
+    <iframe id="reportFrame" class="flex-1 w-full border-0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+  </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 text-sm font-medium shadow-xl backdrop-blur-md transition-all duration-300 opacity-0 pointer-events-none -translate-y-4 pt-safe">
-    Saved
-  </div>
-
-  <!-- Main App Shell -->
-  <div id="appShell" class="max-w-2xl mx-auto min-h-screen flex flex-col">
-
-    <!-- Sticky iOS Header -->
-    <header class="sticky top-0 z-30 ios-glass border-b border-black/5 dark:border-white/10 pt-safe px-4 pb-3">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight">ReportVault</h1>
-          <p id="reportCount" class="text-xs text-slate-500 dark:text-slate-400 font-medium">0 reports stored offline</p>
-        </div>
-        <button id="openSettingsBtn" aria-label="Settings & Backup" class="ios-press p-2.5 rounded-full bg-white dark:bg-[#1C1C1E] shadow-sm border border-black/5 dark:border-white/10 text-slate-700 dark:text-slate-200">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.75a5.25 5.25 0 1 0 0 10.5 5.25 5.25 0 0 0 0-10.5ZM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Search Bar -->
-      <div class="relative mb-3">
-        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Z" />
-        </svg>
-        <input id="searchInput" type="search" placeholder="Search title, category, or AI source..." class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-black/[0.06] dark:bg-white/[0.12] text-sm placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
-        <button id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" clip-rule="evenodd" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Category Filter Chips -->
-      <div id="categoryChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        <!-- Populated dynamically -->
-      </div>
-    </header>
-
-    <!-- Report List -->
-    <main class="flex-1 px-4 pt-4 pb-28">
-      <div id="reportsList" class="space-y-3"></div>
-
-      <!-- Empty State -->
-      <div id="emptyState" class="hidden flex-col items-center justify-center text-center py-20 px-6">
-        <div class="w-16 h-16 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4">
-          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-          </svg>
-        </div>
-        <h2 class="text-lg font-semibold mb-1">No Reports Yet</h2>
-        <p id="emptyMessage" class="text-sm text-slate-500 dark:text-slate-400 max-w-xs mb-6">Upload HTML reports from Gemini, ChatGPT, Claude, or Grok to read them offline in iPhone view.</p>
-        <button onclick="openAddModal()" class="ios-press px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-500/25">
-          + Add Your First Report
-        </button>
-      </div>
-    </main>
-
-    <!-- Floating Action Button -->
-    <button onclick="openAddModal()" aria-label="Add HTML Report" class="ios-press fixed right-5 pb-safe-fab z-30 flex items-center gap-2 px-5 py-3.5 rounded-full bg-blue-600 text-white font-semibold text-sm shadow-xl shadow-blue-600/35">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-      </svg>
-      <span>Add Report</span>
-    </button>
-  </div>
-
-  <!-- Add / Edit Report Modal -->
-  <div id="addModalBackdrop" class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200"></div>
-  <div id="addModal" class="modal-sheet modal-hidden fixed inset-x-0 bottom-0 z-50 max-w-2xl mx-auto bg-white dark:bg-[#1C1C1E] rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col">
-    <!-- Sheet Handle -->
-    <div class="flex justify-center pt-2.5 pb-1">
-      <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></div>
-    </div>
-
-    <div class="flex items-center justify-between px-5 py-3 border-b border-black/5 dark:border-white/10">
-      <h2 id="modalTitle" class="text-lg font-bold">Add HTML Report</h2>
-      <button onclick="closeAddModal()" class="ios-press p-1.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
-
-    <form id="reportForm" class="overflow-y-auto px-5 py-4 space-y-5 pb-safe flex-1">
-      <input type="hidden" id="editingId" />
-
-      <!-- Input Mode Toggle -->
-      <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-white/10 text-sm font-medium">
-        <button type="button" id="tabUpload" onclick="setInputMode('upload')" class="py-2 rounded-lg bg-white dark:bg-[#2C2C2E] shadow-sm text-slate-900 dark:text-white transition">Upload .HTML File</button>
-        <button type="button" id="tabPaste" onclick="setInputMode('paste')" class="py-2 rounded-lg text-slate-500 dark:text-slate-400 transition">Paste HTML Code</button>
-      </div>
-
-      <!-- File Upload Panel -->
-      <div id="uploadPanel">
-        <label for="fileInput" class="ios-press flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-2xl p-6 text-center cursor-pointer bg-slate-50 dark:bg-white/[0.03] hover:border-blue-500 transition">
-          <svg class="w-8 h-8 text-blue-500 mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-          </svg>
-          <span id="fileLabel" class="text-sm font-semibold text-slate-700 dark:text-slate-200">Tap to choose .html or .htm file</span>
-          <span class="text-xs text-slate-400 mt-1">From iPhone Files or Downloads</span>
-          <input id="fileInput" type="file" accept=".html,.htm,text/html" class="hidden" />
-        </label>
-      </div>
-
-      <!-- Paste Code Panel -->
-      <div id="pastePanel" class="hidden">
-        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Raw HTML Code</label>
-        <textarea id="htmlPasteInput" rows="6" placeholder="<!DOCTYPE html><html>..." class="w-full p-3 rounded-xl bg-slate-100 dark:bg-white/[0.08] font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-      </div>
-
-      <!-- Report Title -->
-      <div>
-        <label for="reportTitleInput" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Report Title</label>
-        <input id="reportTitleInput" type="text" required placeholder="e.g., Q4 Strategy Analysis" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/[0.08] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-      </div>
-
-      <!-- AI Source Pills -->
-      <div>
-        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">AI Source</label>
-        <div id="sourcePills" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <!-- Category Selector + Inline Create -->
-      <div>
-        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">Category</label>
-        <select id="categorySelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/[0.08] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-2.5"></select>
-        <div class="flex gap-2">
-          <input id="newCategoryInput" type="text" placeholder="+ Create new category..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/[0.08] text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <button type="button" onclick="createInlineCategory()" class="ios-press px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold">Add</button>
-        </div>
-      </div>
-
-      <button type="submit" id="saveReportBtn" class="ios-press w-full py-3.5 rounded-2xl bg-blue-600 text-white font-semibold text-sm shadow-lg shadow-blue-500/25">
-        Save Report Offline
-      </button>
-    </form>
-  </div>
-
-  <!-- Settings & Backup Modal -->
-  <div id="settingsBackdrop" class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200"></div>
-  <div id="settingsModal" class="modal-sheet modal-hidden fixed inset-x-0 bottom-0 z-50 max-w-2xl mx-auto bg-white dark:bg-[#1C1C1E] rounded-t-3xl shadow-2xl pb-safe">
-    <div class="flex justify-center pt-2.5 pb-1">
-      <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></div>
-    </div>
-    <div class="flex items-center justify-between px-5 py-3 border-b border-black/5 dark:border-white/10">
-      <h2 class="text-lg font-bold">Settings & Backup</h2>
-      <button onclick="closeSettingsModal()" class="ios-press p-1.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
-    <div class="p-5 space-y-4">
-      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.05] text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-        <strong>100% Private & Offline:</strong> All your HTML reports are stored locally on your iPhone using IndexedDB. Export a backup occasionally so you never lose your library if you clear Safari data.
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <button onclick="exportBackup()" class="ios-press flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-blue-600 text-white text-sm font-semibold">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-          </svg>
-          Export JSON
-        </button>
-        <label class="ios-press flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white text-sm font-semibold cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-          </svg>
-          Import JSON
-          <input id="importInput" type="file" accept=".json,application/json" class="hidden" />
-        </label>
-      </div>
-      <div class="pt-2 border-t border-black/5 dark:border-white/10">
-        <button onclick="openCategoryManager()" class="ios-press w-full py-2.5 text-sm font-medium text-blue-600 dark:text-blue-400">
-          Manage Custom Categories
-        </button>
-        <div id="categoryManagerList" class="hidden mt-3 space-y-2 max-h-40 overflow-y-auto"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Full-Screen Delete Confirmation Sheet (No native confirm()) -->
-  <div id="deleteBackdrop" class="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-white dark:bg-[#1C1C1E] rounded-3xl p-5 shadow-2xl space-y-4">
-      <div class="text-center">
-        <h3 class="text-base font-bold">Delete Report?</h3>
-        <p id="deleteTargetName" class="text-xs text-slate-500 dark:text-slate-400 mt-1">This action cannot be undone.</p>
-      </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="cancelDelete()" class="ios-press py-2.5 rounded-xl bg-slate-100 dark:bg-white/10 font-semibold text-sm">Cancel</button>
-        <button onclick="confirmDelete()" class="ios-press py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm">Delete</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Full-Screen iPhone Report Viewer -->
-  <div id="viewerModal" class="modal-sheet viewer-hidden fixed inset-0 z-[80] bg-white dark:bg-black flex flex-col">
-    <!-- Compact iOS Top Navigation Bar -->
-    <div class="ios-glass border-b border-black/10 dark:border-white/15 pt-safe px-3 pb-2.5 flex items-center justify-between gap-2 shrink-0">
-      <button onclick="closeViewer()" class="ios-press flex items-center gap-0.5 text-blue-600 dark:text-blue-400 font-semibold text-sm pr-2 py-1">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-        </svg>
-        <span>Library</span>
-      </button>
-
-      <h3 id="viewerTitle" class="text-sm font-semibold truncate flex-1 text-center">Report</h3>
-
-      <div class="flex items-center gap-1.5">
-        <button id="toggleScaleBtn" onclick="toggleDesktopMode()" title="Toggle Mobile/Desktop view" class="ios-press p-2 rounded-lg bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold">
-          <span id="scaleLabel">iPhone</span>
-        </button>
-        <button onclick="reloadViewer()" title="Reload" class="ios-press p-2 rounded-lg bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-200">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182" />
-          </svg>
-        </button>
-        <button onclick="openInNewTab()" title="Open in Safari Tab" class="ios-press p-2 rounded-lg bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-200">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Sandboxed Full-Screen Iframe -->
-    <div id="iframeWrapper" class="flex-1 w-full bg-white overflow-auto relative">
-      <iframe id="reportIframe"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
-        class="w-full h-full border-0 block bg-white"
-        referrerpolicy="no-referrer"></iframe>
-    </div>
-  </div>
+  <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg"></div>
 
   <script>
-    /*************************************************************************
-     * 1. IndexedDB Layer (Offline Persistent Storage for Large HTML Reports)
-     *************************************************************************/
-    const DB_NAME = 'ReportVaultDB';
-    const DB_VERSION = 1;
-    const STORE_REPORTS = 'reports';
-    const STORE_META = 'meta';
+    const SCOPES = 'https://www.googleapis.com/auth/drive';
+    const META_FILENAME = 'reportvault_meta.json';
+    const DEFAULT_CATEGORIES = ['General', 'Work', 'Research', 'Coding', 'Personal'];
 
-    const AI_SOURCES = [
-      { id: 'Gemini', color: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/20' },
-      { id: 'ChatGPT', color: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' },
-      { id: 'Claude', color: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/20' },
-      { id: 'Grok', color: 'bg-slate-900/10 text-slate-800 dark:bg-white/15 dark:text-slate-200 border-slate-500/20' },
-      { id: 'Other', color: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/20' }
-    ];
-
-    let db = null;
+    let accessToken = null;
+    let tokenClient = null;
+    let folderId = localStorage.getItem('rv_folder_id') || '';
+    let folderName = localStorage.getItem('rv_folder_name') || '';
+    let metaFileId = null;
     let reports = [];
-    let categories = ['Research', 'Finance', 'Coding', 'Personal'];
+    let categories = [...DEFAULT_CATEGORIES];
     let activeCategory = 'All';
-    let selectedSource = 'Gemini';
-    let currentInputMode = 'upload';
-    let uploadedHtmlContent = '';
-    let pendingDeleteId = null;
     let currentViewingReport = null;
-    let desktopMode = false;
-    let currentBlobUrl = null;
 
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (e) => {
-          const database = e.target.result;
-          if (!database.objectStoreNames.contains(STORE_REPORTS)) {
-            database.createObjectStore(STORE_REPORTS, { keyPath: 'id' });
-          }
-          if (!database.objectStoreNames.contains(STORE_META)) {
-            database.createObjectStore(STORE_META, { keyPath: 'key' });
-          }
-        };
-        req.onsuccess = (e) => {
-          db = e.target.result;
-          resolve(db);
-        };
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function loadData() {
-      await openDB();
-      // Load categories
-      const catRec = await new Promise((resolve) => {
-        const tx = db.transaction(STORE_META, 'readonly');
-        const req = tx.objectStore(STORE_META).get('categories');
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-      });
-      if (catRec && Array.isArray(catRec.value) && catRec.value.length > 0) {
-        categories = catRec.value;
-      } else {
-        await saveCategories();
-      }
-
-      // Load reports
-      reports = await new Promise((resolve) => {
-        const tx = db.transaction(STORE_REPORTS, 'readonly');
-        const req = tx.objectStore(STORE_REPORTS).getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => resolve([]);
-      });
-      reports.sort((a, b) => b.createdAt - a.createdAt);
-
+    // Init
+    window.addEventListener('load', () => {
+      document.getElementById('clientIdInput').value = localStorage.getItem('rv_client_id') || '';
       renderCategories();
-      renderSourcePills();
-      renderReports();
-    }
+      updateUIState();
+    });
 
-    function saveCategories() {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_META, 'readwrite');
-        tx.objectStore(STORE_META).put({ key: 'categories', value: categories });
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    function saveReportRecord(record) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_REPORTS, 'readwrite');
-        tx.objectStore(STORE_REPORTS).put(record);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    function deleteReportRecord(id) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_REPORTS, 'readwrite');
-        tx.objectStore(STORE_REPORTS).delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-
-    /*************************************************************************
-     * 2. UI Rendering
-     *************************************************************************/
     function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.remove('opacity-0', '-translate-y-4');
-      toast.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0', '-translate-y-4');
-        toast.classList.remove('opacity-100', 'translate-y-0');
-      }, 2200);
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
     }
 
-    function getSourceBadgeClass(source) {
-      const found = AI_SOURCES.find(s => s.id === source);
-      return found ? found.color : AI_SOURCES[AI_SOURCES.length - 1].color;
-    }
-
-    function renderCategories() {
-      const chipsEl = document.getElementById('categoryChips');
-      const selectEl = document.getElementById('categorySelect');
-
-      const allCats = ['All', ...categories];
-      chipsEl.innerHTML = allCats.map(cat => {
-        const isActive = cat === activeCategory;
-        const cls = isActive
-          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
-          : 'bg-white dark:bg-[#1C1C1E] text-slate-600 dark:text-slate-300 border border-black/5 dark:border-white/10';
-        return `<button onclick="setActiveCategory('${escapeAttr(cat)}')" class="ios-press shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${cls}">${escapeHtml(cat)}</button>`;
-      }).join('');
-
-      const currentSelectVal = selectEl.value;
-      selectEl.innerHTML = categories.map(cat =>
-        `<option value="${escapeAttr(cat)}">${escapeHtml(cat)}</option>`
-      ).join('');
-      if (categories.includes(currentSelectVal)) {
-        selectEl.value = currentSelectVal;
+    function setLoading(show, text = 'Syncing with Google Drive...') {
+      document.getElementById('loadingText').textContent = text;
+      document.getElementById('loadingState').classList.toggle('hidden', !show);
+      if (show) {
+        document.getElementById('reportsList').classList.add('hidden');
+        document.getElementById('emptyState').classList.add('hidden');
+      } else {
+        document.getElementById('reportsList').classList.remove('hidden');
       }
-
-      renderCategoryManager();
     }
 
-    function renderCategoryManager() {
-      const listEl = document.getElementById('categoryManagerList');
-      listEl.innerHTML = categories.map(cat => `
-        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.05] text-sm">
-          <span>${escapeHtml(cat)}</span>
-          <button onclick="removeCategory('${escapeAttr(cat)}')" class="text-xs font-semibold text-red-500 px-2 py-1">Remove</button>
-        </div>
-      `).join('');
+    function updateUIState() {
+      const statusEl = document.getElementById('driveStatusText');
+      const banner = document.getElementById('connectBanner');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const folderSection = document.getElementById('folderSection');
+
+      if (accessToken) {
+        statusEl.textContent = folderName ? `Drive: ${folderName}` : 'Signed in — pick a folder';
+        statusEl.className = 'text-xs text-emerald-400';
+        banner.classList.add('hidden');
+        refreshBtn.classList.remove('hidden');
+        folderSection.classList.remove('hidden');
+      } else {
+        statusEl.textContent = 'Not connected to Drive';
+        statusEl.className = 'text-xs text-slate-400';
+        banner.classList.remove('hidden');
+        refreshBtn.classList.add('hidden');
+        folderSection.classList.add('hidden');
+      }
     }
 
-    function renderSourcePills() {
-      const container = document.getElementById('sourcePills');
-      container.innerHTML = AI_SOURCES.map(src => {
-        const active = src.id === selectedSource;
-        const cls = active
-          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-          : 'bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 border-transparent';
-        return `<button type="button" onclick="selectSource('${src.id}')" class="ios-press px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${cls}">${src.id}</button>`;
-      }).join('');
+    // --- Modals ---
+    function openSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); }
+    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
+    function openUploadModal() {
+      if (!accessToken || !folderId) {
+        showToast('Please connect Google Drive & select a folder first');
+        openSettingsModal();
+        return;
+      }
+      updateCategoryDropdown();
+      document.getElementById('uploadModal').classList.remove('hidden');
+    }
+    function closeUploadModal() {
+      document.getElementById('uploadModal').classList.add('hidden');
+      document.getElementById('reportTitle').value = '';
+      document.getElementById('htmlFileInput').value = '';
+      document.getElementById('htmlCodeInput').value = '';
     }
 
-    function renderReports() {
-      const query = document.getElementById('searchInput').value.trim().toLowerCase();
-      const filtered = reports.filter(r => {
-        const matchesCat = activeCategory === 'All' || r.category === activeCategory;
-        const matchesQuery = !query ||
-          r.title.toLowerCase().includes(query) ||
-          r.category.toLowerCase().includes(query) ||
-          r.source.toLowerCase().includes(query);
-        return matchesCat && matchesQuery;
-      });
+    // --- Google Auth ---
+    function handleGoogleSignIn() {
+      const clientId = document.getElementById('clientIdInput').value.trim();
+      if (!clientId) {
+        showToast('Please paste your Google OAuth Client ID');
+        return;
+      }
+      localStorage.setItem('rv_client_id', clientId);
 
-      document.getElementById('reportCount').textContent = `${reports.length} ${reports.length === 1 ? 'report' : 'reports'} stored offline`;
-
-      const listEl = document.getElementById('reportsList');
-      const emptyEl = document.getElementById('emptyState');
-      const emptyMsg = document.getElementById('emptyMessage');
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = '';
-        emptyEl.classList.remove('hidden');
-        emptyEl.classList.add('flex');
-        emptyMsg.textContent = reports.length === 0
-          ? 'Upload HTML reports from Gemini, ChatGPT, Claude, or Grok to read them offline in iPhone view.'
-          : 'No reports match your search or category filter.';
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showToast('Google script still loading — try again in 2s');
         return;
       }
 
-      emptyEl.classList.add('hidden');
-      emptyEl.classList.remove('flex');
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: SCOPES,
+        callback: async (resp) => {
+          if (resp.error) {
+            showToast('Sign-in failed: ' + resp.error);
+            return;
+          }
+          accessToken = resp.access_token;
+          updateUIState();
+          showToast('Signed in to Google Drive');
+          await loadDriveFolders();
+          if (folderId) {
+            await refreshReports();
+          }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
 
-      listEl.innerHTML = filtered.map(r => {
-        const dateStr = new Date(r.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-        const sizeKB = Math.max(1, Math.round((r.html?.length || 0) / 1024));
-        return `
-          <div class="ios-press bg-white dark:bg-[#1C1C1E] rounded-2xl p-4 shadow-sm border border-black/[0.04] dark:border-white/[0.08] transition cursor-pointer" onclick="openViewer('${escapeAttr(r.id)}')">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-1.5 mb-2">
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${getSourceBadgeClass(r.source)}">${escapeHtml(r.source)}</span>
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">${escapeHtml(r.category)}</span>
-                </div>
-                <h3 class="font-semibold text-[15px] leading-snug line-clamp-2 text-slate-900 dark:text-white">${escapeHtml(r.title)}</h3>
-                <p class="text-[11px] text-slate-400 mt-1.5 font-medium">${dateStr} · ${sizeKB} KB</p>
-              </div>
-              <div class="flex flex-col gap-1 shrink-0" onclick="event.stopPropagation()">
-                <button onclick="openEditModal('${escapeAttr(r.id)}')" aria-label="Edit" class="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-500/10 transition">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" />
-                  </svg>
-                </button>
-                <button onclick="promptDelete('${escapeAttr(r.id)}')" aria-label="Delete" class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-500/10 transition">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
+    function handleSignOut() {
+      if (accessToken && window.google) {
+        google.accounts.oauth2.revoke(accessToken, () => {});
+      }
+      accessToken = null;
+      reports = [];
+      updateUIState();
+      renderReports();
+      closeSettingsModal();
+      showToast('Disconnected from Google Drive');
+    }
+
+    async function driveFetch(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          ...(options.headers || {})
+        }
+      });
+      if (!res.ok) throw new Error(`Drive API error (${res.status})`);
+      return res;
+    }
+
+    // --- Folder Management ---
+    async function loadDriveFolders() {
+      try {
+        const q = encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false");
+        const res = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=50&fields=files(id,name)&orderBy=name`);
+        const data = await res.json();
+        const select = document.getElementById('folderSelect');
+        select.innerHTML = '<option value="">— Select a folder —</option>';
+        (data.files || []).forEach(f => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = f.name;
+          if (f.id === folderId) opt.selected = true;
+          select.appendChild(opt);
+        });
+      } catch (e) {
+        showToast('Could not load folders');
+      }
+    }
+
+    async function createDriveFolder() {
+      const name = document.getElementById('newFolderName').value.trim();
+      if (!name) return;
+      try {
+        const res = await driveFetch('https://www.googleapis.com/drive/v3/files', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder' })
+        });
+        const folder = await res.json();
+        folderId = folder.id;
+        folderName = folder.name;
+        localStorage.setItem('rv_folder_id', folderId);
+        localStorage.setItem('rv_folder_name', folderName);
+        document.getElementById('newFolderName').value = '';
+        await loadDriveFolders();
+        updateUIState();
+        showToast(`Created folder "${folderName}"`);
+        await refreshReports();
+      } catch (e) {
+        showToast('Failed to create folder');
+      }
+    }
+
+    async function selectFolder() {
+      const select = document.getElementById('folderSelect');
+      folderId = select.value;
+      folderName = select.options[select.selectedIndex]?.text || '';
+      localStorage.setItem('rv_folder_id', folderId);
+      localStorage.setItem('rv_folder_name', folderName);
+      updateUIState();
+      if (folderId) {
+        await refreshReports();
+        closeSettingsModal();
+      }
+    }
+
+    // --- Sync Reports & Metadata ---
+    async function refreshReports() {
+      if (!accessToken || !folderId) return;
+      setLoading(true, 'Loading reports from Drive...');
+      try {
+        const q = encodeURIComponent(`'${folderId}' in parents and trashed=false`);
+        const res = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=100&fields=files(id,name,mimeType,modifiedTime)&orderBy=modifiedTime desc`);
+        const data = await res.json();
+        const files = data.files || [];
+
+        const metaFile = files.find(f => f.name === META_FILENAME);
+        let meta = { categories: [...DEFAULT_CATEGORIES], reports: {} };
+        if (metaFile) {
+          metaFileId = metaFile.id;
+          const mRes = await driveFetch(`https://www.googleapis.com/drive/v3/files/${metaFileId}?alt=media`);
+          meta = await mRes.json();
+        } else {
+          metaFileId = null;
+        }
+
+        categories = Array.from(new Set([...(meta.categories || DEFAULT_CATEGORIES)]));
+        const htmlFiles = files.filter(f => f.name.toLowerCase().endsWith('.html') || f.name.toLowerCase().endsWith('.htm') || f.mimeType === 'text/html');
+
+        reports = htmlFiles.map(f => {
+          const info = (meta.reports && meta.reports[f.id]) || {};
+          return {
+            id: f.id,
+            name: f.name,
+            title: info.title || f.name.replace(/\.(html|htm)$/i, ''),
+            category: info.category || 'General',
+            source: info.source || 'Other',
+            modifiedTime: f.modifiedTime
+          };
+        });
+
+        renderCategories();
+        renderReports();
+      } catch (e) {
+        showToast('Sync error — try signing in again');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function saveMetaToDrive() {
+      const reportMap = {};
+      reports.forEach(r => {
+        reportMap[r.id] = { title: r.title, category: r.category, source: r.source };
+      });
+      const content = JSON.stringify({ categories, reports: reportMap }, null, 2);
+
+      if (metaFileId) {
+        await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${metaFileId}?uploadType=media`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: content
+        });
+      } else {
+        const boundary = 'rv_meta_boundary';
+        const body =
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+          JSON.stringify({ name: META_FILENAME, parents: [folderId], mimeType: 'application/json' }) +
+          `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
+          content +
+          `\r\n--${boundary}--`;
+        const res = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+          method: 'POST',
+          headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+          body
+        });
+        const created = await res.json();
+        metaFileId = created.id;
+      }
+    }
+
+    // --- Categories ---
+    function renderCategories() {
+      const container = document.getElementById('categoryChips');
+      const all = ['All', ...categories];
+      container.innerHTML = all.map(cat => {
+        const active = cat === activeCategory;
+        return `<button onclick="filterCategory('${cat.replace(/'/g, "\\'")}')"
+          class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+            active ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 border border-slate-700'
+          }">${cat}</button>`;
       }).join('');
     }
 
-    /*************************************************************************
-     * 3. Search & Category Filtering
-     *************************************************************************/
-    const searchInput = document.getElementById('searchInput');
-    const clearSearchBtn = document.getElementById('clearSearchBtn');
-
-    searchInput.addEventListener('input', () => {
-      clearSearchBtn.classList.toggle('hidden', !searchInput.value);
-      renderReports();
-    });
-    clearSearchBtn.addEventListener('click', () => {
-      searchInput.value = '';
-      clearSearchBtn.classList.add('hidden');
-      renderReports();
-    });
-
-    function setActiveCategory(cat) {
+    function filterCategory(cat) {
       activeCategory = cat;
       renderCategories();
       renderReports();
     }
 
-    function selectSource(src) {
-      selectedSource = src;
-      renderSourcePills();
+    function updateCategoryDropdown(selectedCat) {
+      const select = document.getElementById('reportCategory');
+      select.innerHTML = categories.map(c =>
+        `<option value="${c}" ${c === selectedCat ? 'selected' : ''}>${c}</option>`
+      ).join('');
     }
 
-    async function createInlineCategory() {
+    function addNewCategory() {
       const input = document.getElementById('newCategoryInput');
       const name = input.value.trim();
       if (!name) return;
-      if (!categories.some(c => c.toLowerCase() === name.toLowerCase())) {
-        categories.push(name);
-        await saveCategories();
-      }
-      renderCategories();
-      const matched = categories.find(c => c.toLowerCase() === name.toLowerCase()) || name;
-      document.getElementById('categorySelect').value = matched;
+      if (!categories.includes(name)) categories.push(name);
       input.value = '';
-      showToast(`Category "${matched}" ready`);
-    }
-
-    async function removeCategory(cat) {
-      if (categories.length <= 1) {
-        showToast('Keep at least one category');
-        return;
-      }
-      categories = categories.filter(c => c !== cat);
-      if (activeCategory === cat) activeCategory = 'All';
-      await saveCategories();
       renderCategories();
-      renderReports();
-      showToast(`Removed "${cat}"`);
+      updateCategoryDropdown(name);
+      showToast(`Category "${name}" added`);
     }
 
-    function openCategoryManager() {
-      document.getElementById('categoryManagerList').classList.toggle('hidden');
-    }
-
-    /*************************************************************************
-     * 4. Add / Edit Report Modal
-     *************************************************************************/
-    function setInputMode(mode) {
-      currentInputMode = mode;
-      const uploadPanel = document.getElementById('uploadPanel');
-      const pastePanel = document.getElementById('pastePanel');
-      const tabUpload = document.getElementById('tabUpload');
-      const tabPaste = document.getElementById('tabPaste');
-
-      if (mode === 'upload') {
-        uploadPanel.classList.remove('hidden');
-        pastePanel.classList.add('hidden');
-        tabUpload.className = 'py-2 rounded-lg bg-white dark:bg-[#2C2C2E] shadow-sm text-slate-900 dark:text-white transition';
-        tabPaste.className = 'py-2 rounded-lg text-slate-500 dark:text-slate-400 transition';
-      } else {
-        uploadPanel.classList.add('hidden');
-        pastePanel.classList.remove('hidden');
-        tabPaste.className = 'py-2 rounded-lg bg-white dark:bg-[#2C2C2E] shadow-sm text-slate-900 dark:text-white transition';
-        tabUpload.className = 'py-2 rounded-lg text-slate-500 dark:text-slate-400 transition';
-      }
-    }
-
-    document.getElementById('fileInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
+    // --- Upload & Save ---
+    function handleFilePicked(event) {
+      const file = event.target.files[0];
       if (!file) return;
-      document.getElementById('fileLabel').textContent = file.name;
+      if (!document.getElementById('reportTitle').value.trim()) {
+        document.getElementById('reportTitle').value = file.name.replace(/\.(html|htm)$/i, '');
+      }
       const reader = new FileReader();
-      reader.onload = () => {
-        uploadedHtmlContent = String(reader.result || '');
-        const titleInput = document.getElementById('reportTitleInput');
-        if (!titleInput.value.trim()) {
-          const extracted = extractTitle(uploadedHtmlContent);
-          titleInput.value = extracted || file.name.replace(/\.(html|htm)$/i, '');
-        }
+      reader.onload = (e) => {
+        document.getElementById('htmlCodeInput').value = e.target.result;
       };
       reader.readAsText(file);
-    });
-
-    function extractTitle(html) {
-      const match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-      if (match && match[1]) {
-        return match[1].replace(/\s+/g, ' ').trim();
-      }
-      return '';
     }
 
-    function openAddModal() {
-      document.getElementById('modalTitle').textContent = 'Add HTML Report';
-      document.getElementById('saveReportBtn').textContent = 'Save Report Offline';
-      document.getElementById('editingId').value = '';
-      document.getElementById('reportTitleInput').value = '';
-      document.getElementById('htmlPasteInput').value = '';
-      document.getElementById('fileInput').value = '';
-      document.getElementById('fileLabel').textContent = 'Tap to choose .html or .htm file';
-      uploadedHtmlContent = '';
-      selectedSource = 'Gemini';
-      renderSourcePills();
-      setInputMode('upload');
+    async function saveReport() {
+      const title = document.getElementById('reportTitle').value.trim() || 'Untitled Report';
+      const source = document.getElementById('reportSource').value;
+      const category = document.getElementById('reportCategory').value || 'General';
+      const html = document.getElementById('htmlCodeInput').value.trim();
 
-      document.getElementById('addModalBackdrop').classList.remove('opacity-0', 'pointer-events-none');
-      document.getElementById('addModal').classList.remove('modal-hidden');
-      document.getElementById('addModal').classList.add('modal-visible');
-    }
-
-    function openEditModal(id) {
-      const r = reports.find(item => item.id === id);
-      if (!r) return;
-      document.getElementById('modalTitle').textContent = 'Edit Report';
-      document.getElementById('saveReportBtn').textContent = 'Update Report';
-      document.getElementById('editingId').value = r.id;
-      document.getElementById('reportTitleInput').value = r.title;
-      document.getElementById('htmlPasteInput').value = r.html;
-      uploadedHtmlContent = r.html;
-      selectedSource = r.source;
-      renderSourcePills();
-      if (!categories.includes(r.category)) {
-        categories.push(r.category);
-        renderCategories();
-      }
-      document.getElementById('categorySelect').value = r.category;
-      setInputMode('paste');
-
-      document.getElementById('addModalBackdrop').classList.remove('opacity-0', 'pointer-events-none');
-      document.getElementById('addModal').classList.remove('modal-hidden');
-      document.getElementById('addModal').classList.add('modal-visible');
-    }
-
-    function closeAddModal() {
-      document.getElementById('addModalBackdrop').classList.add('opacity-0', 'pointer-events-none');
-      document.getElementById('addModal').classList.add('modal-hidden');
-      document.getElementById('addModal').classList.remove('modal-visible');
-    }
-
-    document.getElementById('addModalBackdrop').addEventListener('click', closeAddModal);
-
-    document.getElementById('reportForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const editingId = document.getElementById('editingId').value;
-      const title = document.getElementById('reportTitleInput').value.trim();
-      const category = document.getElementById('categorySelect').value || 'Personal';
-      const html = currentInputMode === 'upload'
-        ? uploadedHtmlContent
-        : document.getElementById('htmlPasteInput').value;
-
-      if (!html || !html.trim()) {
-        showToast('Please upload a file or paste HTML');
+      if (!html) {
+        showToast('Please upload an HTML file or paste HTML code');
         return;
       }
 
-      const record = {
-        id: editingId || ('rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
-        title: title || extractTitle(html) || 'Untitled Report',
-        source: selectedSource,
-        category,
-        html,
-        createdAt: editingId ? (reports.find(r => r.id === editingId)?.createdAt || Date.now()) : Date.now()
-      };
+      const btn = document.getElementById('saveReportBtn');
+      btn.disabled = true;
+      btn.textContent = 'Uploading to Drive...';
 
-      await saveReportRecord(record);
-      if (editingId) {
-        reports = reports.map(r => r.id === editingId ? record : r);
-        showToast('Report updated');
-      } else {
-        reports.unshift(record);
-        showToast('Report saved offline');
+      try {
+        const safeName = title.replace(/[^a-zA-Z0-9_\- ]/g, '').trim() || 'report';
+        const fileName = `${safeName}.html`;
+        const boundary = 'rv_html_boundary';
+        const body =
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+          JSON.stringify({ name: fileName, parents: [folderId], mimeType: 'text/html' }) +
+          `\r\n--${boundary}\r\nContent-Type: text/html\r\n\r\n` +
+          html +
+          `\r\n--${boundary}--`;
+
+        const res = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+          method: 'POST',
+          headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+          body
+        });
+        const uploaded = await res.json();
+
+        reports.unshift({
+          id: uploaded.id,
+          name: fileName,
+          title,
+          category,
+          source,
+          modifiedTime: new Date().toISOString()
+        });
+
+        await saveMetaToDrive();
+        closeUploadModal();
+        renderReports();
+        showToast('Saved to Google Drive');
+      } catch (e) {
+        showToast('Upload failed — check connection');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save to Google Drive';
+      }
+    }
+
+    // --- Render List ---
+    function sourceBadgeColor(source) {
+      switch (source) {
+        case 'Gemini': return 'bg-blue-500/20 text-blue-300 border-blue-500/30';
+        case 'ChatGPT': return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
+        case 'Claude': return 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+        case 'Grok': return 'bg-slate-600/30 text-slate-200 border-slate-500/30';
+        default: return 'bg-purple-500/20 text-purple-300 border-purple-500/30';
+      }
+    }
+
+    function renderReports() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = reports.filter(r => {
+        const matchCat = activeCategory === 'All' || r.category === activeCategory;
+        const matchQ = !q || r.title.toLowerCase().includes(q) || r.category.toLowerCase().includes(q) || r.source.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const list = document.getElementById('reportsList');
+      const empty = document.getElementById('emptyState');
+
+      if (!filtered.length) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
       }
 
-      closeAddModal();
-      renderReports();
-    });
-
-    /*************************************************************************
-     * 5. Delete Flow
-     *************************************************************************/
-    function promptDelete(id) {
-      const r = reports.find(item => item.id === id);
-      if (!r) return;
-      pendingDeleteId = id;
-      document.getElementById('deleteTargetName').textContent = `"${r.title}" will be permanently removed.`;
-      const bd = document.getElementById('deleteBackdrop');
-      bd.classList.remove('hidden');
-      bd.classList.add('flex');
+      empty.classList.add('hidden');
+      list.innerHTML = filtered.map(r => {
+        const dateStr = new Date(r.modifiedTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        return `
+          <div onclick="openReport('${r.id}')" class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 active:scale-[0.98] transition cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-semibold text-white leading-snug">${r.title}</h3>
+              <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${sourceBadgeColor(r.source)}">${r.source}</span>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between text-xs text-slate-400">
+              <span class="px-2 py-0.5 rounded-md bg-slate-900/70 text-slate-300">${r.category}</span>
+              <span>${dateStr}</span>
+            </div>
+          </div>`;
+      }).join('');
     }
 
-    function cancelDelete() {
-      pendingDeleteId = null;
-      const bd = document.getElementById('deleteBackdrop');
-      bd.classList.add('hidden');
-      bd.classList.remove('flex');
-    }
+    // --- Viewer ---
+    async function openReport(id) {
+      const report = reports.find(r => r.id === id);
+      if (!report) return;
+      currentViewingReport = report;
+      document.getElementById('viewerTitle').textContent = report.title;
+      document.getElementById('viewerMeta').textContent = `${report.source} • ${report.category}`;
+      document.getElementById('viewerModal').classList.remove('hidden');
 
-    async function confirmDelete() {
-      if (!pendingDeleteId) return;
-      await deleteReportRecord(pendingDeleteId);
-      reports = reports.filter(r => r.id !== pendingDeleteId);
-      cancelDelete();
-      renderReports();
-      showToast('Report deleted');
-    }
+      const iframe = document.getElementById('reportFrame');
+      iframe.srcdoc = '<div style="font-family:-apple-system,sans-serif;padding:2rem;text-align:center;color:#475569;">Loading report from Google Drive...</div>';
 
-    /*************************************************************************
-     * 6. Full-Screen iPhone-Optimized Report Viewer (Supports all JS libs)
-     *************************************************************************/
-    function prepareHtmlForIphone(rawHtml) {
-      let html = rawHtml.trim();
-
-      // Ensure full HTML document wrapper for snippets
-      if (!/<html[\s>]/i.test(html)) {
-        html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body>${html}</body></html>`;
+      try {
+        const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`);
+        let html = await res.text();
+        if (!/name=["']viewport["']/i.test(html)) {
+          const vp = '<meta name="viewport" content="width=device-width, initial-scale=1.0">';
+          html = html.includes('<head>') ? html.replace('<head>', `<head>${vp}`) : vp + html;
+        }
+        iframe.srcdoc = html;
+      } catch (e) {
+        iframe.srcdoc = '<div style="font-family:-apple-system,sans-serif;padding:2rem;text-align:center;color:#dc2626;">Failed to load report. Please go back and sign in again.</div>';
       }
-
-      // Inject viewport meta if missing (only in iPhone mode)
-      const hasViewport = /<meta[^>]*name=["']viewport["']/i.test(html);
-      const mobilePatch = `
-        ${hasViewport || desktopMode ? '' : '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">'}
-        <style data-rv-patch>
-          html, body { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-          img, svg, canvas, video { max-width: 100%; height: auto; }
-          pre, table { max-width: 100%; overflow-x: auto; display: block; }
-        </style>
-      `;
-
-      if (/<head[^>]*>/i.test(html)) {
-        html = html.replace(/<head[^>]*>/i, (match) => match + mobilePatch);
-      } else {
-        html = html.replace(/<html[^>]*>/i, (match) => match + '<head>' + mobilePatch + '</head>');
-      }
-      return html;
-    }
-
-    function openViewer(id) {
-      const r = reports.find(item => item.id === id);
-      if (!r) return;
-      currentViewingReport = r;
-      desktopMode = false;
-      document.getElementById('scaleLabel').textContent = 'iPhone';
-      document.getElementById('viewerTitle').textContent = r.title;
-      loadIframeContent(r.html);
-
-      const modal = document.getElementById('viewerModal');
-      modal.classList.remove('viewer-hidden');
-      modal.classList.add('viewer-visible');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function loadIframeContent(rawHtml) {
-      const iframe = document.getElementById('reportIframe');
-      const finalHtml = prepareHtmlForIphone(rawHtml);
-
-      if (desktopMode) {
-        iframe.style.width = '1024px';
-        iframe.style.minWidth = '1024px';
-      } else {
-        iframe.style.width = '100%';
-        iframe.style.minWidth = '100%';
-      }
-
-      // Use Blob URL so external scripts (Mermaid, Chart.js, D3, Tailwind, MathJax) resolve cleanly
-      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
-      const blob = new Blob([finalHtml], { type: 'text/html' });
-      currentBlobUrl = URL.createObjectURL(blob);
-      iframe.src = currentBlobUrl;
-    }
-
-    function toggleDesktopMode() {
-      if (!currentViewingReport) return;
-      desktopMode = !desktopMode;
-      document.getElementById('scaleLabel').textContent = desktopMode ? 'Desktop' : 'iPhone';
-      loadIframeContent(currentViewingReport.html);
-    }
-
-    function reloadViewer() {
-      if (!currentViewingReport) return;
-      loadIframeContent(currentViewingReport.html);
-      showToast('Reloaded');
-    }
-
-    function openInNewTab() {
-      if (!currentViewingReport) return;
-      const blob = new Blob([currentViewingReport.html], { type: 'text/html' });
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
     }
 
     function closeViewer() {
-      const modal = document.getElementById('viewerModal');
-      modal.classList.add('viewer-hidden');
-      modal.classList.remove('viewer-visible');
-      document.body.style.overflow = '';
-      setTimeout(() => {
-        const iframe = document.getElementById('reportIframe');
-        iframe.src = 'about:blank';
-        if (currentBlobUrl) {
-          URL.revokeObjectURL(currentBlobUrl);
-          currentBlobUrl = null;
-        }
-      }, 280);
+      document.getElementById('viewerModal').classList.add('hidden');
+      document.getElementById('reportFrame').srcdoc = '';
+      currentViewingReport = null;
     }
 
-    /*************************************************************************
-     * 7. Settings & JSON Backup Export/Import
-     *************************************************************************/
-    document.getElementById('openSettingsBtn').addEventListener('click', () => {
-      document.getElementById('settingsBackdrop').classList.remove('opacity-0', 'pointer-events-none');
-      document.getElementById('settingsModal').classList.remove('modal-hidden');
-      document.getElementById('settingsModal').classList.add('modal-visible');
-    });
-
-    function closeSettingsModal() {
-      document.getElementById('settingsBackdrop').classList.add('opacity-0', 'pointer-events-none');
-      document.getElementById('settingsModal').classList.add('modal-hidden');
-      document.getElementById('settingsModal').classList.remove('modal-visible');
+    async function deleteCurrentReport() {
+      if (!currentViewingReport) return;
+      if (!confirm(`Move "${currentViewingReport.title}" to Google Drive Trash?`)) return;
+      try {
+        await driveFetch(`https://www.googleapis.com/drive/v3/files/${currentViewingReport.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ trashed: true })
+        });
+        reports = reports.filter(r => r.id !== currentViewingReport.id);
+        await saveMetaToDrive();
+        closeViewer();
+        renderReports();
+        showToast('Moved to Drive Trash');
+      } catch (e) {
+        showToast('Could not delete report');
+      }
     }
-
-    document.getElementById('settingsBackdrop').addEventListener('click', closeSettingsModal);
-
-    function exportBackup() {
-      const payload = {
-        app: 'ReportVault',
-        exportedAt: new Date().toISOString(),
-        categories,
-        reports
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ReportVault-Backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast('Backup exported');
-    }
-
-    document.getElementById('importInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const data = JSON.parse(String(reader.result || '{}'));
-          if (Array.isArray(data.categories)) {
-            for (const c of data.categories) {
-              if (!categories.includes(c)) categories.push(c);
-            }
-            await saveCategories();
-          }
-          if (Array.isArray(data.reports)) {
-            for (const r of data.reports) {
-              if (r && r.id && r.html) {
-                await saveReportRecord(r);
-              }
-            }
-            await loadData();
-          }
-          showToast('Backup imported!');
-          closeSettingsModal();
-        } catch {
-          showToast('Invalid backup file');
-        }
-        e.target.value = '';
-      };
-      reader.readAsText(file);
-    });
-
-    /*************************************************************************
-     * 8. Helpers
-     *************************************************************************/
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/\\/g, '\\\\');
-    }
-
-    // Boot
-    window.addEventListener('load', loadData);
   </script>
 </body>
 </html>
